@@ -407,10 +407,24 @@ window.__ModuleLoader__.load({
         : '- [ ] ' + row.label + ' — ' + t('selftest.fail') + t('selftest.failSep') + row.detail)).join('\n')
     }
 
+    /**
+     * Which plugin a detail-page subject belongs to. The page can address a bundle
+     * either as a bundle or as an item id ("include:<name>"); both mean this plugin.
+     */
+    function subjectPluginName(subject) {
+      if (subject?.kind === 'bundle') return subject?.pkg?.name
+      if (subject?.kind === 'item' && typeof subject?.id === 'string') {
+        return subject.id === 'dsh-sidebar-pin' || subject.id === 'include:dsh-sidebar-pin'
+          ? 'dsh-sidebar-pin'
+          : undefined
+      }
+      return undefined
+    }
+
     /** Plugin-detail section: renders only on this plugin's own detail page. */
     function SelfTestSection({ subject, t }) {
       const [state, setState] = useState({ running: false, rows: null, copied: false })
-      const pluginName = subject?.kind === 'bundle' ? subject.pkg?.name : undefined
+      const pluginName = subjectPluginName(subject)
       const dict = fallbackDict()
       const tr = (key, vars) => {
         const resolved = typeof t === 'function' ? t(key, vars) : undefined

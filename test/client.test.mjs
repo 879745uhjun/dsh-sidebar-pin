@@ -56,7 +56,7 @@ function createDocument(options = {}) {
 
 /** React stand-in: the factory only builds elements lazily, nothing renders here. */
 const fakeReact = {
-  createElement: () => null,
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
   useCallback: (fn) => fn,
   useEffect: () => {},
   useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
@@ -286,6 +286,28 @@ test('self-test: the copied Markdown keeps the - [x] / - [ ] shape', () => {
   ]
   const markdown = window.__dshSidebarPinSelftest.toMarkdown(rows, t)
   assert.equal(markdown, '- [x] 样式已注入 — 通过\n- [ ] 宿主契约 — 失败：找不到 nav')
+})
+
+test('self-test section renders for an item subject that addresses this plugin', () => {
+  const { plugin } = loadClient()
+  const { ctx, registrations } = createContext()
+  plugin.apply(ctx)
+
+  const section = registrations.find((entry) => entry.options.name === 'plugins.detail.section')
+  assert.equal(typeof section.component, 'function')
+  const tree = section.component({ subject: { kind: 'item', id: 'include:dsh-sidebar-pin' }, t: (key) => key })
+  assert.ok(tree, 'the include: item form must still render the section')
+  assert.equal(tree.type, 'section')
+})
+
+test('self-test section stays hidden for another plugin item subject', () => {
+  const { plugin } = loadClient()
+  const { ctx, registrations } = createContext()
+  plugin.apply(ctx)
+
+  const section = registrations.find((entry) => entry.options.name === 'plugins.detail.section')
+  const tree = section.component({ subject: { kind: 'item', id: 'include:dsh-session-todos' }, t: (key) => key })
+  assert.equal(tree, null, "another plugin's detail page must render nothing")
 })
 
 test('host contract check (optional): sidebar shell source still matches', (t) => {
